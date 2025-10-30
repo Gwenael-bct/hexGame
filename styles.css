@@ -1,0 +1,89 @@
+:root {
+    --bg: #0f172a;
+    --panel: #0b1220;
+    --muted: #94a3b8;
+    --accent: #06b6d4;
+    --text: #e6eef8;
+}
+
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background: linear-gradient(180deg, var(--bg), #061024);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    gap: 18px;
+}
+
+header h1 { margin: 0; font-size: 1.25rem; }
+.lead { margin: 4px 0 12px 0; color: var(--muted); }
+
+#controls {
+    background: rgba(255,255,255,0.03);
+    padding: 12px;
+    border-radius: 10px;
+    width: 920px;
+    max-width: 96vw;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+label { color: var(--muted); font-size: 0.9rem; }
+input[type="number"], select {
+    background: #071226;
+    color: var(--text);
+    border: 1px solid rgba(255,255,255,0.04);
+    padding: 6px 8px;
+    border-radius: 6px;
+    min-width: 60px;
+}
+
+button {
+    background: var(--accent);
+    color: black;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 700;
+}
+
+button:active { transform: translateY(1px); }
+
+#outputs {
+    width: 920px;
+    max-width: 96vw;
+    background: rgba(255,255,255,0.02);
+    padding: 12px;
+    border-radius: 10px;
+    color: var(--muted);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+#outputs pre {
+    background: rgba(0,0,0,0.12);
+    padding: 10px;
+    border-radius: 6px;
+    color: var(--text);
+    max-height: 320px;
+    overflow: auto;
+    margin: 6px 0 0 0;
+}
+
+.boarddump { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", monospace; }
+
+footer { color: var(--muted); font-size: 0.85rem; }

@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Hex — Module de simulation & benchmark</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --panel: #0b1220;
+            --muted: #94a3b8;
+            --accent: #06b6d4;
+            --text: #e6eef8;
+        }
+
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+            background: linear-gradient(180deg, var(--bg), #061024);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            gap: 18px;
+        }
+
+        header h1 { margin: 0; font-size: 1.25rem; }
+        .lead { margin: 4px 0 12px 0; color: var(--muted); }
+
+        #controls {
+            background: rgba(255,255,255,0.03);
+            padding: 12px;
+            border-radius: 10px;
+            width: 920px;
+            max-width: 96vw;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        label { color: var(--muted); font-size: 0.9rem; }
+        input[type="number"], select {
+            background: #071226;
+            color: var(--text);
+            border: 1px solid rgba(255,255,255,0.04);
+            padding: 6px 8px;
+            border-radius: 6px;
+            min-width: 60px;
+        }
+
+        button {
+            background: var(--accent);
+            color: black;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 700;
+        }
+
+        button:active { transform: translateY(1px); }
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        #outputs {
+            width: 920px;
+            max-width: 96vw;
+            background: rgba(255,255,255,0.02);
+            padding: 12px;
+            border-radius: 10px;
+            color: var(--muted);
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        #outputs pre {
+            background: rgba(0,0,0,0.12);
+            padding: 10px;
+            border-radius: 6px;
+            color: var(--text);
+            max-height: 320px;
+            overflow: auto;
+            margin: 6px 0 0 0;
+        }
+
+        .boarddump {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", monospace;
+        }
+
+        #boardVisual {
+            grid-column: 1 / -1;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        #hexBoard {
+            display: grid;
+            gap: 4px;
+            position: relative;
+        }
+
+        .hex-cell {
+            width: 48px;
+            height: 48px;
+            background: rgba(255,255,255,0.05);
+            border: 2px solid rgba(255,255,255,0.1);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            color: var(--muted);
+            position: relative;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .hex-cell:hover:not(.player1):not(.player2) {
+            background: rgba(255,255,255,0.1);
+            border-color: var(--accent);
+        }
+
+        .hex-cell.player1 {
+            background: #3b82f6;
+            border-color: #60a5fa;
+            cursor: default;
+        }
+
+        .hex-cell.player2 {
+            background: #ef4444;
+            border-color: #f87171;
+            cursor: default;
+        }
+
+        .hex-cell.prediction1 {
+            background: rgba(59, 130, 246, 0.3);
+            border: 2px dashed #60a5fa;
+            animation: pulse 1.5s infinite;
+            cursor: pointer;
+        }
+
+        .hex-cell.prediction2 {
+            background: rgba(239, 68, 68, 0.3);
+            border: 2px dashed #f87171;
+            animation: pulse 1.5s infinite;
+            cursor: pointer;
+        }
+
+        .hex-cell.prediction1:hover,
+        .hex-cell.prediction2:hover {
+            transform: scale(1.1);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(1.05); }
+        }
+
+        .prediction-label {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: var(--accent);
+            color: black;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #predictionsInfo {
+            grid-column: 1 / -1;
+            background: rgba(6, 182, 212, 0.1);
+            padding: 12px;
+            border-radius: 8px;
+            border-left: 4px solid var(--accent);
+        }
+
+        .current-player-indicator {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-weight: bold;
+            margin-left: 8px;
+        }
+
+        .current-player-indicator.player1 {
+            background: rgba(59, 130, 246, 0.3);
+            color: #60a5fa;
+        }
+
+        .current-player-indicator.player2 {
+            background: rgba(239, 68, 68, 0.3);
+            color: #f87171;
+        }
+
+        footer { color: var(--muted); font-size: 0.85rem; }
+    </style>
+</head>
+<body>
+<header>
+    <h1>Hex — Simulation & optimisation</h1>
+    <p class="lead">Mode « calcul pur » avec visualisation des prédictions.</p>
+</header>
+
+<section id="controls">
+    <div class="row">
+        <label for="size">Taille du plateau</label>
+        <input id="size" type="number" min="2" max="8" value="3" />
+        <label>Tour actuel :</label>
+        <span id="currentPlayerDisplay" class="current-player-indicator player1">Bleu</span>
+    </div>
+
+    <div class="row">
+        <label for="algorithm">Algorithme</label>
+        <select id="algorithm">
+            <option value="minimax">Minimax (bruteforce)</option>
+            <option value="alphabeta">Alpha‑Beta (pruning)</option>
+        </select>
+
+        <label for="depthLimit">Profondeur max (0 = illimité)</label>
+        <input id="depthLimit" type="number" min="0" max="10" value="0" />
+
+        <button id="newBoard">Créer plateau vide</button>
+        <button id="randomBoard">Remplir aléatoire</button>
+    </div>
+
+    <div class="row">
+        <button id="computeBest">Calculer meilleur coup</button>
+        <button id="applyPrediction">Appliquer la prédiction</button>
+        <button id="computeBoth">Aperçu des 2 joueurs</button>
+        <button id="benchmark">Benchmark (N itérations)</button>
+        <label for="iterations">N</label>
+        <input id="iterations" type="number" min="1" max="200" value="10" />
+    </div>
+</section>
+
+<section id="outputs">
+    <div id="boardVisual">
+        <div id="hexBoard"></div>
+    </div>
+
+    <div id="predictionsInfo" style="display:none;">
+        <strong>Prédictions :</strong>
+        <div id="predictionDetails"></div>
+    </div>
+
+    <div><strong>Statut :</strong> <span id="status">Prêt</span></div>
+    <div><strong>Dernier résultat :</strong> <pre id="result">—</pre></div>
+    <div><strong>Durées (ms) :</strong> <pre id="timings">—</pre></div>
+    <div><strong>État du plateau :</strong>
+        <pre id="boardDump" class="boarddump">—</pre>
+    </div>
+</section>
+
+<footer>
+    <small>Cliquez sur une case vide ou sur la prédiction pour jouer — Le système calcule automatiquement pour le joueur actuel.</small>
+</footer>
+
+<script>
+    // ---------- Configuration et utilitaires ----------
+    const MIN_SIZE = 2;
+    const MAX_SIZE = 8;
+
+    let boardSize = Number(document.getElementById('size').value) || 3;
+    let board = createEmptyBoard(boardSize);
+    let currentPlayer = 1; // Le joueur actuel (1 = Bleu, 2 = Rouge)
+    let currentPrediction = null; // La prédiction pour le joueur actuel
+
+    const statusEl = document.getElementById('status');
+    const resultEl = document.getElementById('result');
+    const timingsEl = document.getElementById('timings');
+    const boardDumpEl = document.getElementById('boardDump');
+    const hexBoardEl = document.getElementById('hexBoard');
+    const predictionsInfoEl = document.getElementById('predictionsInfo');
+    const predictionDetailsEl = document.getElementById('predictionDetails');
+    const currentPlayerDisplayEl = document.getElementById('currentPlayerDisplay');
+    const applyPredictionBtn = document.getElementById('applyPrediction');
+
+    function setStatus(s) { statusEl.textContent = s; }
+    function dump(s) { resultEl.textContent = s; }
+    function dumpTimings(s) { timingsEl.textContent = s; }
+    function dumpBoard(b) { boardDumpEl.textContent = boardToString(b); }
+
+    function updateCurrentPlayerDisplay() {
+        if (currentPlayer === 1) {
+            currentPlayerDisplayEl.textContent = 'Bleu (haut↕bas)';
+            currentPlayerDisplayEl.className = 'current-player-indicator player1';
+        } else {
+            currentPlayerDisplayEl.textContent = 'Rouge (gauche↔droite)';
+            currentPlayerDisplayEl.className = 'current-player-indicator player2';
+        }
+        applyPredictionBtn.disabled = !currentPrediction;
+    }
+
+    // ---------- Board helpers ----------
+    function createEmptyBoard(n) {
+        boardSize = Math.max(MIN_SIZE, Math.min(MAX_SIZE, Number(n) || MIN_SIZE));
+        return Array.from({ length: boardSize }, () => Array(boardSize).fill(0));
+    }
+
+    function cloneBoard(b) {
+        return b.map(row => row.slice());
+    }
+
+    function boardToString(b) {
+        return b.map(row => row.map(cell => (cell === 0 ? '.' : (cell === 1 ? 'B' : 'R'))).join(' ')).join('\n');
+    }
+
+    function getNeighbors(row, col) {
+        const dirs = [[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0]];
+        const out = [];
+        for (const [dr, dc] of dirs) {
+            const nr = row + dr, nc = col + dc;
+            if (nr >= 0 && nr < boardSize && nc >= 0 && nc < boardSize) out.push([nr, nc]);
+        }
+        return out;
+    }
+
+    // ---------- Win detection ----------
+    function checkWinOnBoard(tempBoard, player) {
+        const N = boardSize;
+        const visited = Array.from({ length: N }, () => Array(N).fill(false));
+        const stack = [];
+
+        if (player === 1) {
+            for (let c = 0; c < N; c++) {
+                if (tempBoard[0][c] === 1) stack.push([0, c]);
+            }
+            while (stack.length) {
+                const [r, c] = stack.pop();
+                if (visited[r][c]) continue;
+                visited[r][c] = true;
+                if (r === N - 1) return true;
+                for (const [nr, nc] of getNeighbors(r, c)) {
+                    if (!visited[nr][nc] && tempBoard[nr][nc] === 1) stack.push([nr, nc]);
+                }
+            }
+            return false;
+        } else {
+            for (let r = 0; r < N; r++) {
+                if (tempBoard[r][0] === 2) stack.push([r, 0]);
+            }
+            while (stack.length) {
+                const [r, c] = stack.pop();
+                if (visited[r][c]) continue;
+                visited[r][c] = true;
+                if (c === N - 1) return true;
+                for (const [nr, nc] of getNeighbors(r, c)) {
+                    if (!visited[nr][nc] && tempBoard[nr][nc] === 2) stack.push([nr, nc]);
+                }
+            }
+            return false;
+        }
+    }
+
+    // ---------- Move simulation ----------
+    function simulateMoveOnBoard(tempBoard, player, r, c) {
+        const copy = cloneBoard(tempBoard);
+        copy[r][c] = player;
+        return copy;
+    }
+
+    // ---------- Heuristic evaluation ----------
+    function evaluatePosition(tempBoard, player) {
+        // Évalue la position pour un joueur donné
+        let score = 0;
+
+        // Check if someone won
+        if (checkWinOnBoard(tempBoard, 1)) return player === 1 ? 10000 : -10000;
+        if (checkWinOnBoard(tempBoard, 2)) return player === 2 ? 10000 : -10000;
+
+        // Evaluate connectivity and progress for player 1 (Blue - top to bottom)
+        if (player === 1) {
+            for (let r = 0; r < boardSize; r++) {
+                for (let c = 0; c < boardSize; c++) {
+                    if (tempBoard[r][c] === 1) {
+                        // Favor pieces closer to completion (near bottom)
+                        score += (boardSize - r) * 10;
+                        // Bonus for pieces in center columns (better connectivity)
+                        const centerDist = Math.abs(c - boardSize / 2);
+                        score += (boardSize - centerDist) * 5;
+                        // Count connected neighbors
+                        let connectedNeighbors = 0;
+                        for (const [nr, nc] of getNeighbors(r, c)) {
+                            if (tempBoard[nr][nc] === 1) connectedNeighbors++;
+                        }
+                        score += connectedNeighbors * 15;
+                    }
+                    // Penalize opponent pieces
+                    if (tempBoard[r][c] === 2) {
+                        score -= (boardSize - c) * 8;
+                    }
+                }
+            }
+        } else {
+            // Evaluate for player 2 (Red - left to right)
+            for (let r = 0; r < boardSize; r++) {
+                for (let c = 0; c < boardSize; c++) {
+                    if (tempBoard[r][c] === 2) {
+                        // Favor pieces closer to completion (near right)
+                        score += (boardSize - c) * 10;
+                        // Bonus for pieces in center rows
+                        const centerDist = Math.abs(r - boardSize / 2);
+                        score += (boardSize - centerDist) * 5;
+                        // Count connected neighbors
+                        let connectedNeighbors = 0;
+                        for (const [nr, nc] of getNeighbors(r, c)) {
+                            if (tempBoard[nr][nc] === 2) connectedNeighbors++;
+                        }
+                        score += connectedNeighbors * 15;
+                    }
+                    // Penalize opponent pieces
+                    if (tempBoard[r][c] === 1) {
+                        score -= (boardSize - r) * 8;
+                    }
+                }
+            }
+        }
+
+        return score;
+    }
+
+    // ---------- Minimax naive ----------
+    function minimaxNaive(tempBoard, playerToMove, originalPlayer, depthLimit = 0, depth = 0) {
+        if (checkWinOnBoard(tempBoard, originalPlayer)) return +10000 - depth;
+        if (checkWinOnBoard(tempBoard, 3 - originalPlayer)) return -10000 + depth;
+
+        const moves = [];
+        for (let r = 0; r < boardSize; r++) {
+            for (let c = 0; c < boardSize; c++) {
+                if (tempBoard[r][c] === 0) moves.push([r, c]);
+            }
+        }
+
+        if (moves.length === 0) return evaluatePosition(tempBoard, originalPlayer);
+        if (depthLimit > 0 && depth >= depthLimit) return evaluatePosition(tempBoard, originalPlayer);
+
+        if (playerToMove === originalPlayer) {
+            let best = -Infinity;
+            for (const [r, c] of moves) {
+                const nb = simulateMoveOnBoard(tempBoard, playerToMove, r, c);
+                const val = minimaxNaive(nb, 3 - playerToMove, originalPlayer, depthLimit, depth + 1);
+                if (val > best) best = val;
+            }
+            return best;
+        } else {
+            let best = Infinity;
+            for (const [r, c] of moves) {
+                const nb = simulateMoveOnBoard(tempBoard, playerToMove, r, c);
+                const val = minimaxNaive(nb, 3 - playerToMove, originalPlayer, depthLimit, depth + 1);
+                if (val < best) best = val;
+            }
+            return best;
+        }
+    }
+    // ---------- Alpha-Beta ----------
+    function minimaxAlphaBeta(tempBoard, playerToMove, originalPlayer, alpha = -Infinity, beta = Infinity, depthLimit = 0, depth = 0) {
+        if (checkWinOnBoard(tempBoard, originalPlayer)) return 10000 - depth;
+        if (checkWinOnBoard(tempBoard, 3 - originalPlayer)) return -10000 + depth;
+
+        const moves = [];
+        for (let r = 0; r < boardSize; r++) {
+            for (let c = 0; c < boardSize; c++) {
+                if (tempBoard[r][c] === 0) moves.push([r, c]);
+            }
+        }
+
+        if (moves.length === 0) return evaluatePosition(tempBoard, originalPlayer);
+        if (depthLimit > 0 && depth >= depthLimit) return evaluatePosition(tempBoard, originalPlayer);
+
+        if (playerToMove === originalPlayer) {
+            let best = -Infinity;
+            for (const [r, c] of moves) {
+                const nb = simulateMoveOnBoard(tempBoard, playerToMove, r, c);
+                const val = minimaxAlphaBeta(nb, 3 - playerToMove, originalPlayer, alpha, beta, depthLimit, depth + 1);
+                if (val > best) best = val;
+                alpha = Math.max(alpha, best);
+                if (beta <= alpha) break; // pruning
+            }
+            return best;
+        } else {
+            let best = Infinity;
+            for (const [r, c] of moves) {
+                const nb = simulateMoveOnBoard(tempBoard, playerToMove, r, c);
+                const val = minimaxAlphaBeta(nb, 3 - playerToMove, originalPlayer, alpha, beta, depthLimit, depth + 1);
+                if (val < best) best = val;
+                beta = Math.min(beta, best);
+                if (beta <= alpha) break; // pruning
+            }
+            return best;
+        }
+    }
+    // ---------- Compute best move ----------
+    function computeBestMove(player, algorithm = 'minimax', depthLimit = 0) {
+        let bestMove = null;
+        let bestScore = player === 1 ? -Infinity : Infinity;
+
+        for (let r = 0; r < boardSize; r++) {
+            for (let c = 0; c < boardSize; c++) {
+                if (board[r][c] !== 0) continue;
+                const simulated = simulateMoveOnBoard(board, player, r, c);
+                let score;
+                if (algorithm === 'minimax') {
+                    score = minimaxNaive(simulated, 3 - player, player, depthLimit, 1);
+                } else {
+                    score = minimaxAlphaBeta(simulated, 3 - player, player, -Infinity, Infinity, depthLimit, 1);
+                }
+                if (player === 1) {
+                    if (score > bestScore) { bestScore = score; bestMove = { r, c, score }; }
+                } else {
+                    if (score < bestScore) { bestScore = score; bestMove = { r, c, score }; }
+                }
+            }
+        }
+        return bestMove;
+    }
+    // ---------- Play move and switch player ----------
+    function playMove(r, c) {
+        if (board[r][c] !== 0) {
+            setStatus('⚠️ Case déjà occupée !');
+            return;
+        }
+
+        board[r][c] = currentPlayer;
+        currentPrediction = null;
+
+        // Check for win
+        if (checkWinOnBoard(board, currentPlayer)) {
+            setStatus(`🎉 Victoire du joueur ${currentPlayer === 1 ? 'Bleu' : 'Rouge'} !`);
+            dump(`Partie terminée ! ${currentPlayer === 1 ? 'Bleu' : 'Rouge'} a gagné !`);
+            renderBoard();
+            updatePredictionInfo();
+            dumpBoard(board);
+            return;
+        }
+
+        // Switch player
+        currentPlayer = currentPlayer === 1 ? 2 : 1;
+        updateCurrentPlayerDisplay();
+
+        setStatus(`Coup joué en (${r}, ${c}) — Tour du joueur ${currentPlayer === 1 ? 'Bleu' : 'Rouge'}`);
+        dumpBoard(board);
+        renderBoard();
+        updatePredictionInfo();
+    }
+
+    // ---------- Visual board rendering ----------
+    function renderBoard() {
+        hexBoardEl.innerHTML = '';
+        hexBoardEl.style.gridTemplateColumns = `repeat(${boardSize}, 48px)`;
+
+        for (let r = 0; r < boardSize; r++) {
+            for (let c = 0; c < boardSize; c++) {
+                const cell = document.createElement('div');
+                cell.className = 'hex-cell';
+                cell.dataset.row = r;
+                cell.dataset.col = c;
+
+                const value = board[r][c];
+                if (value === 1) {
+                    cell.classList.add('player1');
+                    cell.textContent = 'B';
+                } else if (value === 2) {
+                    cell.classList.add('player2');
+                    cell.textContent = 'R';
+                } else {
+                    cell.textContent = `${r},${c}`;
+
+                    // Allow clicking empty cells to play
+                    cell.addEventListener('click', () => {
+                        playMove(r, c);
+                    });
+                }
+
+                // Check if this is the current prediction
+                if (currentPrediction && currentPrediction.r === r && currentPrediction.c === c) {
+                    if (currentPlayer === 1) {
+                        cell.classList.add('prediction1');
+                    } else {
+                        cell.classList.add('prediction2');
+                    }
+                    const label = document.createElement('div');
+                    label.className = 'prediction-label';
+                    label.textContent = '★';
+                    cell.appendChild(label);
+
+                    // Allow clicking prediction to apply it
+                    cell.addEventListener('click', () => {
+                        playMove(r, c);
+                    });
+                }
+
+                hexBoardEl.appendChild(cell);
+            }
+        }
+    }
+
+    function updatePredictionInfo() {
+        if (currentPrediction) {
+            predictionsInfoEl.style.display = 'block';
+            const playerName = currentPlayer === 1 ? 'Bleu' : 'Rouge';
+            const playerColor = currentPlayer === 1 ? '#60a5fa' : '#f87171';
+            predictionDetailsEl.innerHTML = `
+            <p style="margin: 6px 0;">
+                <strong style="color: ${playerColor};">${playerName}</strong> :
+                (${currentPrediction.r}, ${currentPrediction.c}) — score: ${currentPrediction.score}
+                <br>
+                <small style="color: var(--muted);">Cliquez sur la case prédite ou sur "Appliquer la prédiction" pour jouer ce coup.</small>
+            </p>
+        `;
+        } else {
+            predictionsInfoEl.style.display = 'none';
+        }
+    }
+
+    // ---------- UI actions ----------
+    document.getElementById('newBoard').addEventListener('click', () => {
+        const n = Math.max(MIN_SIZE, Math.min(MAX_SIZE, parseInt(document.getElementById('size').value, 10) || MIN_SIZE));
+        boardSize = n;
+        board = createEmptyBoard(n);
+        currentPlayer = 1;
+        currentPrediction = null;
+        setStatus(`Nouveau plateau ${n}×${n} créé`);
+        dumpBoard(board);
+        renderBoard();
+        updatePredictionInfo();
+        updateCurrentPlayerDisplay();
+        dump('—');
+        dumpTimings('—');
+    });
+
+    document.getElementById('randomBoard').addEventListener('click', () => {
+        for (let r = 0; r < boardSize; r++) {
+            for (let c = 0; c < boardSize; c++) {
+                const p = Math.random();
+                board[r][c] = p < 0.6 ? 0 : (p < 0.8 ? 1 : 2);
+            }
+        }
+        currentPrediction = null;
+        setStatus('Plateau rempli aléatoirement');
+        dumpBoard(board);
+        renderBoard();
+        updatePredictionInfo();
+    });
+
+    document.getElementById('computeBest').addEventListener('click', () => {
+        const algorithm = document.getElementById('algorithm').value;
+        const depthLimit = Number(document.getElementById('depthLimit').value) || 0;
+
+        setStatus(`Calcul en cours pour ${currentPlayer === 1 ? 'Bleu' : 'Rouge'}...`);
+        const t0 = performance.now();
+        const move = computeBestMove(currentPlayer, algorithm, depthLimit);
+        const t1 = performance.now();
+
+        currentPrediction = move;
+
+        if (!move) {
+            dump('Aucun coup disponible');
+            dumpTimings(`Durée: ${(t1 - t0).toFixed(2)} ms`);
+        } else {
+            dump(`Meilleur coup pour ${currentPlayer === 1 ? 'Bleu' : 'Rouge'} : (r=${move.r}, c=${move.c}) score=${move.score}`);
+            dumpTimings(`Durée: ${(t1 - t0).toFixed(2)} ms`);
+        }
+
+        renderBoard();
+        updatePredictionInfo();
+        updateCurrentPlayerDisplay();
+    });
+
+    document.getElementById('applyPrediction').addEventListener('click', () => {
+        if (currentPrediction) {
+            playMove(currentPrediction.r, currentPrediction.c);
+        }
+    });
+
+    document.getElementById('computeBoth').addEventListener('click', () => {
+        const algorithm = document.getElementById('algorithm').value;
+        const depthLimit = Number(document.getElementById('depthLimit').value) || 0;
+
+        setStatus('Calcul des aperçus pour les 2 joueurs...');
+        const t0 = performance.now();
+
+        const move1 = computeBestMove(1, algorithm, depthLimit);
+        const move2 = computeBestMove(2, algorithm, depthLimit);
+
+        const t1 = performance.now();
+
+        let resultText = 'Aperçu des meilleurs coups :\n';
+        if (move1) resultText += `Bleu: (${move1.r}, ${move1.c}) score=${move1.score}\n`;
+        if (move2) resultText += `Rouge: (${move2.r}, ${move2.c}) score=${move2.score}\n`;
+        resultText += `\n⚠️ Seul le coup du joueur actuel (${currentPlayer === 1 ? 'Bleu' : 'Rouge'}) peut être appliqué.`;
+
+        dump(resultText);
+        dumpTimings(`Durée totale: ${(t1 - t0).toFixed(2)} ms`);
+    });
+
+    document.getElementById('benchmark').addEventListener('click', () => {
+        const iterations = Math.max(1, Math.min(200, Number(document.getElementById('iterations').value) || 10));
+        const algorithm = document.getElementById('algorithm').value;
+        const depthLimit = Number(document.getElementById('depthLimit').value) || 0;
+
+        setStatus(`Benchmark ${iterations} exéc. — alg=${algorithm} — depthLimit=${depthLimit}`);
+        const times = [];
+        for (let i = 0; i < iterations; i++) {
+            const t0 = performance.now();
+            computeBestMove(currentPlayer, algorithm, depthLimit);
+            const t1 = performance.now();
+            times.push(t1 - t0);
+        }
+        const sum = times.reduce((a,b) => a+b, 0);
+        const avg = sum / times.length;
+        dump(`Benchmark terminé — moyenne ${(avg).toFixed(2)} ms (min ${(Math.min(...times)).toFixed(2)} ms, max ${(Math.max(...times)).toFixed(2)} ms)`);
+        dumpTimings(JSON.stringify(times.map(v => Number(v.toFixed(2)))));
+    });
+
+    // initialisation
+    (function init() {
+        const n = Math.max(MIN_SIZE, Math.min(MAX_SIZE, parseInt(document.getElementById('size').value, 10) || MIN_SIZE));
+        boardSize = n;
+        board = createEmptyBoard(n);
+        currentPlayer = 1;
+        currentPrediction = null;
+        dumpBoard(board);
+        renderBoard();
+        updateCurrentPlayerDisplay();
+        setStatus('Prêt — Tour du joueur Bleu');
+    })();
+</script>
+</body>
+</html>

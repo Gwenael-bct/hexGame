@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Hex — Module de simulation & benchmark</title>
+    <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<header>
+    <h1>Hex — Simulation & optimisation</h1>
+    <p class="lead">Mode « calcul pur » : tests et mesures sans interface graphique.</p>
+</header>
+
+<section id="controls">
+    <div class="row">
+        <label for="size">Taille du plateau</label>
+        <input id="size" type="number" min="2" max="8" value="3" />
+        <label for="player">Joueur courant</label>
+        <select id="player">
+            <option value="1">Bleu (haut↕bas)</option>
+            <option value="2">Rouge (gauche↔droite)</option>
+        </select>
+    </div>
+
+    <div class="row">
+        <label for="algorithm">Algorithme</label>
+        <select id="algorithm">
+            <option value="minimax">Minimax (bruteforce)</option>
+            <option value="alphabeta">Alpha‑Beta (pruning)</option>
+        </select>
+
+        <label for="depthLimit">Profondeur max (0 = illimité)</label>
+        <input id="depthLimit" type="number" min="0" max="10" value="0" />
+
+        <button id="newBoard">Créer plateau vide</button>
+        <button id="randomBoard">Remplir aléatoire</button>
+    </div>
+
+    <div class="row">
+        <button id="computeBest">Calculer meilleur coup (1 exécution)</button>
+        <button id="benchmark">Benchmark (N itérations)</button>
+        <label for="iterations">N</label>
+        <input id="iterations" type="number" min="1" max="200" value="10" />
+    </div>
+</section>
+
+<section id="outputs">
+    <div><strong>Statut :</strong> <span id="status">Prêt</span></div>
+    <div><strong>Dernier résultat :</strong> <pre id="result">—</pre></div>
+    <div><strong>Durées (ms) :</strong> <pre id="timings">—</pre></div>
+    <div><strong>État du plateau :</strong>
+        <pre id="boardDump" class="boarddump">—</pre>
+    </div>
+</section>
+
+<footer>
+    <small>Conçu pour tests de performance — améliore/branche ton algorithme ensuite.</small>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
